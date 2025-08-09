@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LDS Doctrinal Mastery - Utah Plate Flashcards</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background-color: #f0f0f0;
+    margin: 0;
+    padding: 20px;
+  }
+  .plate {
+    width: 350px;
+    height: 180px;
+    margin: 20px auto;
+    border: 8px solid #333;
+    border-radius: 12px;
+    background-color: black;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 10px;
+    box-sizing: border-box;
+    cursor: pointer;
+    user-select: none;
+  }
+  .plate-top {
+    display: flex;
+    justify-content: center;
+    font-size: 3em;
+    font-weight: bold;
+    position: relative;
+  }
+  .sticker {
+    position: absolute;
+    top: 0;
+    right: 0;
+    background-color: red;
+    color: white;
+    width: 30px;
+    height: 40px;
+    font-size: 0.7em;
+    border-radius: 3px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1em;
+    padding-top: 3px;
+    font-weight: bold;
+    font-family: Arial, sans-serif;
+  }
+  .plate-middle {
+    font-size: 4em;
+    font-weight: bold;
+    text-align: center;
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .controls, .answer-controls {
+    margin-top: 10px;
+  }
+  button, select {
+    padding: 8px 12px;
+    margin: 5px;
+    font-size: 1em;
+    cursor: pointer;
+  }
+  .hint, .full-scripture {
+    font-style: italic;
+    margin-top: 10px;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .score {
+    margin-top: 10px;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+<h1>LDS Doctrinal Mastery - Utah Plate Flashcards</h1>
+<select id="bookFilter" aria-label="Filter scriptures by book">
+  <option value="All">All Books</option>
+  <option value="Old Testament">Old Testament</option>
+  <option value="New Testament">New Testament</option>
+  <option value="Book of Mormon">Book of Mormon</option>
+  <option value="Doctrine and Covenants and Church History">Doctrine and Covenants and Church History</option>
+</select>
+<div id="plate" class="plate" role="button" tabindex="0" aria-pressed="false" aria-label="Flashcard license plate, click to reveal scripture reference or mnemonic"></div>
+<div class="controls" role="group" aria-label="Navigation controls">
+  <button id="prevBtn">Previous</button>
+  <button id="hintBtn">Hint</button>
+  <button id="nextBtn">Next</button>
+  <button id="shuffleBtn">Shuffle</button>
+</div>
+<div id="hint" class="hint" aria-live="polite"></div>
+<div class="answer-controls" style="display:none;" role="group" aria-label="Mark answer correctness">
+  <button id="correctBtn">Correct</button>
+  <button id="incorrectBtn">Incorrect</button>
+</div>
+<div id="score" class="score" aria-live="polite">Score: 0% (0/0)</div>
+<div id="fullScripture" class="full-scripture" aria-live="polite"></div>
+<script>
+const plates = [
+  { reference: "Moses 1:39", phrase: "This is my work and my glory—to bring to pass the immortality and eternal life of man.", mnemonic: "MOS139 GLORY", fullText: "This is my work and my glory—to bring to pass the immortality and eternal life of man.", book: "Old Testament" },
+  { reference: "Genesis 1:26–27", phrase: "God created man in his own image.", mnemonic: "GEN126 IMAGE", fullText: "God created man in his own image.", book: "Old Testament" },
+  { reference: "John 3:16", phrase: "For God so loved the world...", mnemonic: "J316 LOVE", fullText: "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.", book: "New Testament" },
+  { reference: "2 Nephi 2:25", phrase: "Adam fell that men might be; and men are, that they might have joy.", mnemonic: "2N225 JOY", fullText: "Adam fell that men might be; and men are, that they might have joy.", book: "Book of Mormon" },
+  { reference: "Doctrine and Covenants 1:30", phrase: "The only true and living church.", mnemonic: "DNC130 CHURCH", fullText: "The only true and living church.", book: "Doctrine and Covenants and Church History" }
+];
+
+let currentIndex = 0;
+let showingVerse = false;
+let correctCount = 0;
+let totalCount = 0;
+
+function displayCard() {
+  const filter = document.getElementById('bookFilter').value;
+  const filtered = filter === 'All' ? plates : plates.filter(p => p.book === filter);
+  if (filtered.length === 0) return;
+  if (currentIndex >= filtered.length) currentIndex = 0;
+  if (currentIndex < 0) currentIndex = filtered.length - 1;
+
+  const card = filtered[currentIndex];
+  const plateDiv = document.getElementById('plate');
+  plateDiv.innerHTML = `
+    <div class="plate-top">
+      Utah
+      <div class="sticker"><span>JAN</span><span>13</span></div>
+    </div>
+    <div class="plate-middle">${showingVerse ? card.reference : card.mnemonic}</div>
+  `;
+  document.getElementById('hint').textContent = '';
+  document.getElementById('fullScripture').textContent = '';
+  document.querySelector('.answer-controls').style.display = showingVerse ? 'block' : 'none';
+  plateDiv.setAttribute('aria-pressed', showingVerse ? 'true' : 'false');
+  plateDiv.onclick = () => {
+    if (!showingVerse) {
+      showingVerse = true;
+      displayCard();
+    }
+  };
+  plateDiv.onkeydown = (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      plateDiv.onclick();
+    }
+  };
+}
+
+function nextCard() {
+  currentIndex++;
+  showingVerse = false;
+  displayCard();
+}
+
+function prevCard() {
+  currentIndex--;
+  showingVerse = false;
+  displayCard();
+}
+
+function showHint() {
+  const filter = document.getElementById('bookFilter').value;
+  const filtered = filter === 'All' ? plates : plates.filter(p => p.book === filter);
+  const card = filtered[currentIndex];
+  document.getElementById('hint').textContent = `Hint: ${card.phrase.split(' ').slice(0, 5).join(' ')}...`;
+}
+
+function markAnswer(isCorrect) {
+  totalCount++;
+  if (isCorrect) correctCount++;
+  updateScore();
+  const filter = document.getElementById('bookFilter').value;
+  const filtered = filter === 'All' ? plates : plates.filter(p => p.book === filter);
+  const card = filtered[currentIndex];
+  document.getElementById('fullScripture').innerHTML = `<strong>${card.reference} - ${card.phrase}</strong><br>${card.fullText}`;
+}
+
+function updateScore() {
+  const percent = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
+  document.getElementById('score').textContent = `Score: ${percent}% (${correctCount}/${totalCount})`;
+}
+
+function shuffleCards() {
+  for (let i = plates.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [plates[i], plates[j]] = [plates[j], plates[i]];
+  }
+  currentIndex = 0;
+  showingVerse = false;
+  displayCard();
+}
+
+document.getElementById('bookFilter').addEventListener('change', () => {
+  currentIndex = 0;
+  showingVerse = false;
+  displayCard();
+});
+
+document.getElementById('nextBtn').addEventListener('click', nextCard);
+document.getElementById('prevBtn').addEventListener('click', prevCard);
+document.getElementById('hintBtn').addEventListener('click', showHint);
+document.getElementById('correctBtn').addEventListener('click', () => markAnswer(true));
+document.getElementById('incorrectBtn').addEventListener('click', () => markAnswer(false));
+document.getElementById('shuffleBtn').addEventListener('click', shuffleCards);
+
+displayCard();
+</script>
+</body>
+</html>
